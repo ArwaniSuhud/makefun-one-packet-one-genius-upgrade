@@ -1,47 +1,61 @@
-"""One Packet, One Genius Upgrade — make.fun entry.
+"""Entry writer for the 'One Packet, One Genius Upgrade' challenge.
 
-Writes a single vivid sentence (1-180 chars) to /output/entry.txt.
-The sentence describes one real kitchen upgrade: mounting instant
-noodle broth with a cold knob of butter off the heat (monter au beurre),
-turning it glossy and silky like a restaurant ramen bowl.
+The program emits one sentence about a single instant-noodle upgrade:
+take the broth off the heat and mount it with a cold knob of butter
+(monter au beurre) so it turns glossy and silky, like a ramen bar
+at midnight. Output goes to /output/entry.txt, one line, UTF-8.
 """
 
 import os
 import sys
 
-ENTRY = (
+SENTENCE = (
     "Off the heat, whisk a cold knob of butter into the broth until it "
-    "turns glossy and silk, coating every noodle so the steam smells "
+    "turns glossy and silky, coating every noodle so the steam smells "
     "like a ramen bar at midnight."
 )
 
-MIN_LEN = 1
-MAX_LEN = 180
-OUTPUT_DIR = "/output"
-OUTPUT_PATH = os.path.join(OUTPUT_DIR, "entry.txt")
+LOWER_BOUND = 1
+UPPER_BOUND = 180
+DEST_DIR = "/output"
+DEST_FILE = os.path.join(DEST_DIR, "entry.txt")
+FILE_MODE = 0o644
 
 
-def main() -> int:
-    text = ENTRY.strip()
-    if not text:
-        print("error: entry text is empty or whitespace only", file=sys.stderr)
-        return 1
-    if len(text) < MIN_LEN or len(text) > MAX_LEN:
-        print(
-            "error: entry is %d characters, must be %d-%d"
-            % (len(text), MIN_LEN, MAX_LEN),
-            file=sys.stderr,
+def validate_text(candidate):
+    """Check the entry against the harness rules; return an error or None."""
+    cleaned = candidate.strip()
+    if not cleaned:
+        return "entry must contain at least one visible character"
+    size = len(cleaned)
+    if size < LOWER_BOUND or size > UPPER_BOUND:
+        return (
+            "entry is %d characters long; the harness accepts %d-%d"
+            % (size, LOWER_BOUND, UPPER_BOUND)
         )
+    if "\n" in cleaned or "\r" in cleaned:
+        return "entry must fit on a single line"
+    return None
+
+
+def write_entry(text):
+    """Create the output folder if needed and write the entry as UTF-8."""
+    os.makedirs(DEST_DIR, exist_ok=True)
+    with open(DEST_FILE, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+    os.chmod(DEST_FILE, FILE_MODE)
+    return DEST_FILE
+
+
+def run():
+    problem = validate_text(SENTENCE)
+    if problem is not None:
+        print("cannot write entry: " + problem, file=sys.stderr)
         return 1
-
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
-        f.write(text)
-    os.chmod(OUTPUT_PATH, 0o644)
-
-    print("wrote %s (%d characters)" % (OUTPUT_PATH, len(text)))
+    path = write_entry(SENTENCE.strip())
+    print("entry saved to %s (%d characters)" % (path, len(SENTENCE.strip())))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    sys.exit(run())
